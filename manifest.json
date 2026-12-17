@@ -1,6 +1,6 @@
 {
     "name": "Nafisarkar Nuvio Plugins",
     "version": "1.0.0",
-    "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live).",
+    "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live) and Circle Network (circleftp.net).",
     "scrapers": []
 }

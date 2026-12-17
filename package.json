@@ -1,7 +1,7 @@
 {
     "name": "nafisarkar-nuvio-plugins",
     "version": "1.0.0",
-    "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live).",
+    "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live) and Circle Network (circleftp.net).",
     "homepage": "https://nafisarkar.github.io/nuvio-plugins/manifest.json",
     "repository": {
         "type": "git",
@@ -15,7 +15,9 @@
         "build:watch": "nodemon --watch src -e js,json --exec 'node build.js'",
         "build:provider": "node build.js",
         "start": "node server.js",
-        "test:dflix": "node scripts/test-dflix.js"
+        "test": "node scripts/test-dflix.js && node scripts/test-circleftp.js",
+        "test:dflix": "node scripts/test-dflix.js",
+        "test:circleftp": "node scripts/test-circleftp.js"
     },
     "devDependencies": {
         "cheerio": "^1.1.2",
@@ -27,7 +29,8 @@
         "nuvio",
         "streaming",
         "providers",
-        "dflix"
+        "dflix",
+        "circleftp"
     ],
     "license": "GPL-3.0"
 }

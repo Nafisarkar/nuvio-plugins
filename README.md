@@ -1,6 +1,6 @@
 # Nuvio Providers
 
-Custom streaming providers for the **Nuvio** app. This repository currently ships the **DFLIX** provider, which streams movies and TV shows from [dflix.live](https://dflix.live/), plus the original Baechu Squad provider.
+Custom streaming providers for the **Nuvio** app. This repository ships the **DFLIX** provider, which streams movies and TV shows from [dflix.live](https://dflix.live/), the **Circle Network** provider, which streams movies and TV shows from [circleftp.net](http://new.circleftp.net/), plus the original Baechu Squad provider.
 
 📖 **[Read the Comprehensive Developer Guide](DOCUMENTATION.md)**
 
@@ -18,14 +18,15 @@ Custom streaming providers for the **Nuvio** app. This repository currently ship
    ```
 
 3. Tap **Refresh** so Nuvio loads the provider list
-4. Enable **DFLIX** (and any other provider you want)
-5. Open a movie or TV episode and pick a **DFLIX** stream from the source list
+4. Enable **DFLIX**, **Circle Network**, and any other provider you want
+5. Open a movie or TV episode and pick a **DFLIX** or **Circle Network** stream from the source list
 
 ### What you get
 
 | Provider | ID | Movies | TV Shows | Formats | Source |
 | --- | --- | :---: | :---: | --- | --- |
 | **DFLIX** | `dflix` | ✅ | ✅ | MKV, MP4 (up to 4K) | [dflix.live](https://dflix.live/) |
+| **Circle Network** | `circleftp` | ✅ | ✅ | MKV, MP4 (up to 4K) | [circleftp.net](http://new.circleftp.net/) |
 | Baechu Squad | `baechu-squad` | — | ✅ | Torrent (`torrent://`) | Baechu Squad listings |
 
 ### About the DFLIX provider
@@ -36,6 +37,16 @@ Custom streaming providers for the **Nuvio** app. This repository currently ship
 - If a title or episode is not available in the DFLIX library, the provider returns an empty list (nothing broken, just no streams).
 
 > **Requirements:** an internet connection, and the title must exist in DFLIX's catalog.
+
+### About the Circle Network provider
+
+- Resolves the TMDB ID to the title/year, then searches Circle's JSON API (`new.circleftp.net`) and matches the exact title, release year, and media type (movie or series).
+- Loads the matching Circle post and returns the direct file URL(s) for movies or the requested `SxxExx` episode for TV shows. Multiple quality/audio variants of the same title are merged.
+- Extracts quality, container, source (BluRay, WEB-DL, …) and codec from the filenames, sorts streams by quality (2160p → 1080p → 720p → 480p), and removes duplicates.
+- Probes each stream with a 1-byte range request and filters out links that definitively return HTTP 404/410 (Circle's FTP mirrors occasionally go offline); transient network errors never hide a stream.
+- Returns an empty list when a title or episode is not on Circle or all of its mirrors are offline.
+
+> **Notes:** Circle file links are plain `http://` URLs. If a title is missing or a host is down on Circle's side, the provider simply returns no streams for that title. TMDB metadata, search results, posts, and stream health checks are cached in memory for the session, and transient failures are retried automatically.
 
 ---
 
@@ -67,15 +78,20 @@ If a provider works in Node.js but fails inside the app, it is usually a Hermes 
 
 ### Automated tests
 
-The DFLIX provider ships with a test suite covering retries, timeouts, title-matching fallbacks, stream sorting/dedupe, caching and live smoke tests:
+The providers ship with test suites covering retries, timeouts, title-matching fallbacks, stream sorting/dedupe, dead-link filtering, caching and live smoke tests:
 
 ```bash
 npm run build
-npm run test:dflix            # mocked + live tests
-npm run test:dflix -- --offline   # mocked tests only
+npm run test:dflix            # DFLIX mocked + live tests
+npm run test:circleftp        # Circle Network mocked + live tests
+npm test                      # run both suites
+
+# Mocked tests only (no network):
+npm run test:dflix -- --offline
+npm run test:circleftp -- --offline
 ```
 
-> The provider caches TMDB metadata, DFLIX title mappings and title payloads in memory for the session, so switching episodes or re-opening a title is fast and avoids repeated network calls. Transient network/HTTP failures are retried automatically.
+> Both providers cache TMDB metadata, title mappings, and title payloads in memory for the session, so switching episodes or re-opening a title is fast and avoids repeated network calls. Transient network/HTTP failures are retried automatically.
 
 ### Testing locally with Node
 
@@ -110,6 +126,11 @@ nuvio-plugins/
 │   │   ├── extractor.js          # DFLIX scraping + stream building logic
 │   │   ├── log.js                # Prefixed logger
 │   │   └── scraper.json          # Provider metadata for the generated manifest
+│   ├── circleftp/
+│   │   ├── index.js              # Nuvio entry point (getStreams)
+│   │   ├── extractor.js          # Circle API search, matching, episode + stream logic
+│   │   ├── log.js                # Prefixed logger
+│   │   └── scraper.json          # Provider metadata for the generated manifest
 │   ├── baechu-squad/
 │   ├── _template/                # Starter template for new providers
 │   └── _utils/                   # Shared HTTP / user-agent helpers
@@ -118,13 +139,15 @@ nuvio-plugins/
 ├── build.js                      # Bundles src/<provider>/ -> dist/providers/<provider>.js
 ├── server.js                     # Local static server for the Plugin Tester
 ├── scripts/
-│   └── test-dflix.js             # Automated tests for the DFLIX provider
+│   ├── test-dflix.js             # Automated tests for the DFLIX provider
+│   └── test-circleftp.js         # Automated tests for the Circle Network provider
 ├── .github/workflows/
 │   └── build-and-publish.yml     # Builds and publishes dist/ to gh-pages on push to main
 └── dist/                         # Generated publish output (gitignored)
     ├── manifest.json
     └── providers/
         ├── dflix.js
+        ├── circleftp.js
         └── baechu-squad.js
 ```
 
@@ -226,8 +249,9 @@ Providers return an array of stream objects:
 ## Troubleshooting
 
 - **`SyntaxError: async functions are unsupported`** — the provider was not built/transpiled. Run `npm run build` (or `node build.js <provider>`).
-- **Plugin loads but returns no streams** — the title/episode may not be in DFLIX's library, or the TMDB ID is incorrect. Check the Plugin Tester logs.
-- **TMDB lookup fails / HTTP 401 or 429** — the public TMDB API key in `src/dflix/extractor.js` may be rate-limited. Replace `TMDB_API_KEY` with your own free [TMDB API key](https://www.themoviedb.org/settings/api) and rebuild.
+- **Plugin loads but returns no streams** — the title/episode may not be in the provider's library, or the TMDB ID is incorrect. Check the Plugin Tester logs.
+- **Circle Network returns nothing for a title that exists on the site** — the matching Circle post may be missing/wrong type or year, or every mirror for that title may be offline (all links on a host returning HTTP 404). Circle's own API is the source of truth; dead links are filtered automatically.
+- **TMDB lookup fails / HTTP 401 or 429** — the public TMDB API key in `src/dflix/extractor.js` and `src/circleftp/extractor.js` may be rate-limited. Replace `TMDB_API_KEY` with your own free [TMDB API key](https://www.themoviedb.org/settings/api) and rebuild.
 - **Manifest 404 after publishing** — make sure the workflow finished and GitHub Pages is enabled for the `gh-pages` branch: **Repository Settings** → **Pages** → **Source: Deploy from a branch** → `gh-pages` / `root`.
 - **Works in Node but not in the app** — test with the Nuvio **Plugin Tester** (debug build). The app runs on Hermes with React Native, not Node.js.
 

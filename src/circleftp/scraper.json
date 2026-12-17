@@ -1,0 +1,23 @@
+{
+    "id": "circleftp",
+    "name": "Circle Network",
+    "description": "Movies and TV shows streamed directly from Circle FTP (circleftp.net).",
+    "version": "1.0.0",
+    "author": "Nafisarkar",
+    "supportedTypes": [
+        "movie",
+        "tv"
+    ],
+    "enabled": true,
+    "logo": "",
+    "contentLanguage": [
+        "en"
+    ],
+    "formats": [
+        "mkv",
+        "mp4"
+    ],
+    "limited": false,
+    "disabledPlatforms": [],
+    "supportsExternalPlayer": true
+}
