@@ -65,6 +65,18 @@ npm start
 
 If a provider works in Node.js but fails inside the app, it is usually a Hermes compatibility issue (see [Troubleshooting](#troubleshooting)).
 
+### Automated tests
+
+The DFLIX provider ships with a test suite covering retries, timeouts, title-matching fallbacks, stream sorting/dedupe, caching and live smoke tests:
+
+```bash
+npm run build
+npm run test:dflix            # mocked + live tests
+npm run test:dflix -- --offline   # mocked tests only
+```
+
+> The provider caches TMDB metadata, DFLIX title mappings and title payloads in memory for the session, so switching episodes or re-opening a title is fast and avoids repeated network calls. Transient network/HTTP failures are retried automatically.
+
 ### Testing locally with Node
 
 ```javascript
@@ -105,6 +117,8 @@ nuvio-plugins/
 ├── scraper-defaults.json         # Fallback metadata for generated scraper entries
 ├── build.js                      # Bundles src/<provider>/ -> dist/providers/<provider>.js
 ├── server.js                     # Local static server for the Plugin Tester
+├── scripts/
+│   └── test-dflix.js             # Automated tests for the DFLIX provider
 ├── .github/workflows/
 │   └── build-and-publish.yml     # Builds and publishes dist/ to gh-pages on push to main
 └── dist/                         # Generated publish output (gitignored)

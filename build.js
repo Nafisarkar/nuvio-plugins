@@ -72,17 +72,31 @@ function getOutputDir(args = process.argv.slice(2)) {
 }
 
 function getProviderNamesToBuild(args = process.argv.slice(2)) {
-    const filtered = args.filter(arg => {
-        if (['--out-dir', '--output-dir', '--dist-dir', '--minify', '--transpile'].includes(arg)) {
-            return false;
+    const filtered = [];
+
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+
+        if (['--out-dir', '--output-dir', '--dist-dir'].includes(arg)) {
+            // Skip the option and its value (the output directory).
+            i++;
+            continue;
+        }
+
+        if (['--minify', '--transpile'].includes(arg)) {
+            continue;
         }
 
         if (arg.startsWith('--out-dir=') || arg.startsWith('--output-dir=') || arg.startsWith('--dist-dir=')) {
-            return false;
+            continue;
         }
 
-        return !arg.startsWith('-');
-    });
+        if (arg.startsWith('-')) {
+            continue;
+        }
+
+        filtered.push(arg);
+    }
 
     if (filtered.length > 0) {
         return filtered;

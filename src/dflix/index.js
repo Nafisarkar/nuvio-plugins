@@ -16,15 +16,19 @@ import log from './log.js';
  */
 async function getStreams(tmdbId, mediaType, season, episode) {
     try {
-        if (!tmdbId) {
+        if (tmdbId === null || tmdbId === undefined || String(tmdbId).trim() === '') {
             log('warn', 'Missing TMDB ID');
             return [];
         }
 
-        if (mediaType === 'movie') {
-            log(`Request: ${mediaType} ${tmdbId}`);
+        const isTv = String(mediaType || '').toLowerCase() === 'tv';
+
+        if (!isTv) {
+            log(`Request: movie ${tmdbId}`);
+        } else if (season !== undefined && season !== null && season !== '' && episode !== undefined && episode !== null && episode !== '') {
+            log(`Request: tv ${tmdbId}: S${season}E${episode}`);
         } else {
-            log(`Request: ${mediaType} ${tmdbId}: S${season}E${episode}`);
+            log(`Request: tv ${tmdbId} (missing season/episode)`);
         }
 
         const streams = await extractStreams(tmdbId, mediaType, season, episode);

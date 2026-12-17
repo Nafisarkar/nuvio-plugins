@@ -2,7 +2,7 @@
     "id": "dflix",
     "name": "DFLIX",
     "description": "Movies and TV shows streamed directly from DFLIX (dflix.live).",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "author": "Nafisarkar",
     "supportedTypes": [
         "movie",
