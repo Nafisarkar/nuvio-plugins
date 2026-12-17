@@ -1,0 +1,79 @@
+{
+  "name": "Nafisarkar Nuvio Plugins",
+  "version": "1.0.0",
+  "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live) and Circle Network (circleftp.net).",
+  "scrapers": [
+    {
+      "id": "baechu-squad",
+      "name": "Baechu Squad",
+      "description": "Contains brainy Korean Variety shows - primarily sourced from Baechu Squad.",
+      "version": "1.0.0",
+      "author": "autovalue",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/baechu-squad.js",
+      "enabled": true,
+      "logo": "",
+      "contentLanguage": [
+        "en"
+      ],
+      "formats": [
+        "mp4",
+        "mkv",
+        "hls"
+      ],
+      "limited": false,
+      "disabledPlatforms": [],
+      "supportsExternalPlayer": true
+    },
+    {
+      "id": "circleftp",
+      "name": "Circle Network",
+      "description": "Movies and TV shows streamed directly from Circle FTP (circleftp.net).",
+      "version": "1.0.0",
+      "author": "Nafisarkar",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/circleftp.js",
+      "enabled": true,
+      "logo": "",
+      "contentLanguage": [
+        "en"
+      ],
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "limited": false,
+      "disabledPlatforms": [],
+      "supportsExternalPlayer": true
+    },
+    {
+      "id": "dflix",
+      "name": "DFLIX",
+      "description": "Movies and TV shows streamed directly from DFLIX (dflix.live).",
+      "version": "1.1.0",
+      "author": "Nafisarkar",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dflix.js",
+      "enabled": true,
+      "logo": "https://dflix.live/api/branding/logo",
+      "contentLanguage": [
+        "en"
+      ],
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "limited": false,
+      "disabledPlatforms": [],
+      "supportsExternalPlayer": true
+    }
+  ]
+}
