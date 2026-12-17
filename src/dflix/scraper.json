@@ -1,0 +1,23 @@
+{
+    "id": "dflix",
+    "name": "DFLIX",
+    "description": "Movies and TV shows streamed directly from DFLIX (dflix.live).",
+    "version": "1.0.0",
+    "author": "Nafisarkar",
+    "supportedTypes": [
+        "movie",
+        "tv"
+    ],
+    "enabled": true,
+    "logo": "https://dflix.live/api/branding/logo",
+    "contentLanguage": [
+        "en"
+    ],
+    "formats": [
+        "mkv",
+        "mp4"
+    ],
+    "limited": false,
+    "disabledPlatforms": [],
+    "supportsExternalPlayer": true
+}

@@ -1,7 +1,15 @@
 {
-    "name": "nuvio-providers",
+    "name": "nafisarkar-nuvio-plugins",
     "version": "1.0.0",
-    "description": "Providers for Nuvio Streaming",
+    "description": "Custom Nuvio streaming providers, including DFLIX (dflix.live).",
+    "homepage": "https://nafisarkar.github.io/nuvio-plugins/manifest.json",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Nafisarkar/nuvio-plugins.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Nafisarkar/nuvio-plugins/issues"
+    },
     "scripts": {
         "build": "node build.js",
         "build:watch": "nodemon --watch src -e js,json --exec 'node build.js'",
@@ -17,7 +25,8 @@
     "keywords": [
         "nuvio",
         "streaming",
-        "providers"
+        "providers",
+        "dflix"
     ],
     "license": "GPL-3.0"
 }

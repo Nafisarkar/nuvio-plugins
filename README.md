@@ -1,106 +1,132 @@
 # Nuvio Providers
 
-A collection of streaming providers for the Nuvio app. Providers are JavaScript modules that fetch streams from various sources.
+Custom streaming providers for the **Nuvio** app. This repository currently ships the **DFLIX** provider, which streams movies and TV shows from [dflix.live](https://dflix.live/), plus the original Baechu Squad provider.
 
 📖 **[Read the Comprehensive Developer Guide](DOCUMENTATION.md)**
 
-## Quick Start
+---
 
-### Using in Nuvio App
+## Install in Nuvio
 
-1. Open **Nuvio** > **Settings** > **Plugins**
+> The plugin repository is published automatically to GitHub Pages by the workflow in `.github/workflows/build-and-publish.yml`.
+
+1. Open **Nuvio** and go to **Settings** → **Plugins**
 2. Add this repository URL:
+
+   ```text
+   https://nafisarkar.github.io/nuvio-plugins/manifest.json
    ```
-   https://autovalue.github.io/nuvio-plugins/manifest.json
-   ```
-3. Refresh and enable the providers you want
-4. **Developer Mode**: To test local changes, run `npm start` on your computer.
-   > ⚠️ **Important:** You must use the **development build** of Nuvio (`npx expo run:android` or `npx expo run:ios`). Some providers may work locally but fail in React Native.
-   - Go to **Settings** > **Developer** > **Plugin Tester** in the app.
-   - Enter your local server URL (e.g., `http://192.168.1.5:3000/manifest.json`).
-   - You can also test individual provider URLs here.
+
+3. Tap **Refresh** so Nuvio loads the provider list
+4. Enable **DFLIX** (and any other provider you want)
+5. Open a movie or TV episode and pick a **DFLIX** stream from the source list
+
+### What you get
+
+| Provider | ID | Movies | TV Shows | Formats | Source |
+| --- | --- | :---: | :---: | --- | --- |
+| **DFLIX** | `dflix` | ✅ | ✅ | MKV, MP4 (up to 4K) | [dflix.live](https://dflix.live/) |
+| Baechu Squad | `baechu-squad` | — | ✅ | Torrent (`torrent://`) | Baechu Squad listings |
+
+### About the DFLIX provider
+
+- Resolves the TMDB ID to the title/year, then looks the title up in the DFLIX library.
+- Returns the direct playable stream URL(s) for the requested movie or `SxxExx` episode, sorted by quality (2160p → 1080p → 720p → 480p → Auto).
+- Attaches subtitle tracks when the source file has them.
+- If a title or episode is not available in the DFLIX library, the provider returns an empty list (nothing broken, just no streams).
+
+> **Requirements:** an internet connection, and the title must exist in DFLIX's catalog.
+
+---
+
+## Local Development
+
+Requires **Node.js 18+** (Node 20+ recommended).
+
+```bash
+# 1. Install build dependencies
+npm install
+
+# 2. Build every provider from src/ into dist/
+npm run build
+
+# 3. Serve the repository locally (manifest + providers) on port 3000
+npm start
+```
+
+`npm start` prints your LAN URL, e.g. `http://192.168.1.5:3000/manifest.json`.
+
+### Testing in the Nuvio app
+
+1. Use the **development build** of Nuvio (`npx expo run:android` / `npx expo run:ios`).
+2. Go to **Settings** → **Developer** → **Plugin Tester**.
+3. **Individual Plugin tab:** load `http://<your-ip>:3000/providers/dflix.js`, enter a TMDB ID (e.g. `550` for Fight Club, or `1396` + season `1` + episode `1` for Breaking Bad), and run the test.
+4. **Repo Tester tab:** load `http://<your-ip>:3000/manifest.json`, fetch the manifest, and test all providers.
+
+If a provider works in Node.js but fails inside the app, it is usually a Hermes compatibility issue (see [Troubleshooting](#troubleshooting)).
+
+### Testing locally with Node
+
+```javascript
+// test-dflix.js
+const { getStreams } = require('./dist/providers/dflix.js');
+
+async function test() {
+  const movieStreams = await getStreams('550', 'movie');            // Fight Club
+  console.log('Movie streams:', movieStreams);
+
+  const tvStreams = await getStreams('1396', 'tv', 1, 1);           // Breaking Bad S01E01
+  console.log('TV streams:', tvStreams);
+}
+
+test();
+```
+
+```bash
+node test-dflix.js
+```
 
 ---
 
 ## Project Structure
 
-```
-nuvio-providers/
+```text
+nuvio-plugins/
 ├── src/                          # Provider source code
-│   ├── provider-one/
-│   │   ├── index.js
-│   │   ├── extractor.js
-│   │   └── ...
-│   └── provider-two/
-│       └── ...
-│
-├── manifest.json                 # Source manifest template / default metadata
-├── scraper-defaults.json         # Root fallback values for generated scraper entries
-├── build.js                      # Build + manifest generation script
-├── package.json
+│   ├── dflix/
+│   │   ├── index.js              # Nuvio entry point (getStreams)
+│   │   ├── extractor.js          # DFLIX scraping + stream building logic
+│   │   ├── log.js                # Prefixed logger
+│   │   └── scraper.json          # Provider metadata for the generated manifest
+│   ├── baechu-squad/
+│   ├── _template/                # Starter template for new providers
+│   └── _utils/                   # Shared HTTP / user-agent helpers
+├── manifest.json                 # Repository name/version/description (manifest template)
+├── scraper-defaults.json         # Fallback metadata for generated scraper entries
+├── build.js                      # Bundles src/<provider>/ -> dist/providers/<provider>.js
+├── server.js                     # Local static server for the Plugin Tester
 ├── .github/workflows/
-│   └── build-and-publish.yml     # Builds providers and publishes the dist folder to a branch
-│
-├── dist/                         # Generated publish output
-│   ├── manifest.json             # Flat manifest for the published branch
-│   └── providers/
-│       ├── provider-one.js
-│       └── provider-two.js
-└── ...
+│   └── build-and-publish.yml     # Builds and publishes dist/ to gh-pages on push to main
+└── dist/                         # Generated publish output (gitignored)
+    ├── manifest.json
+    └── providers/
+        ├── dflix.js
+        └── baechu-squad.js
 ```
 
-The generated `dist/` output is the package intended for GitHub Pages or other static hosting. It contains a top-level `manifest.json` and a `providers/` directory with bundled provider files, rather than the original source tree.
+The generated `dist/` folder is the package served to Nuvio. It contains a flat `manifest.json` and bundled provider files under `providers/`.
 
 ---
 
 ## Build System
 
-The build script now generates a publishable output directory and manifest automatically.
-
-### Default behavior
-
-```bash
-npm run build
-```
-
-This creates a `dist/` folder with:
-
-```text
-dist/
-├── manifest.json
-└── providers/
-    ├── provider-one.js
-    ├── provider-two.js
-    └── ...
-```
-
-### Custom output directory
-
-```bash
-node build.js --out-dir public
-```
-
-This writes to `public/` instead of `dist/`.
-
-### Per-provider metadata
-
-If a source folder contains a `scraper.json`, it will be used as the metadata source for that provider. If it does not exist, the build falls back to:
-
-1. the root `scraper-defaults.json` file
-2. the current root `manifest.json` structure as a template default
-3. reasonable built-in defaults for fields such as supported types, formats, and enabled state
-
-This lets you add provider-specific metadata without needing to keep a separate repo-wide manifest in sync by hand.
-
-### Build commands
-
 ```bash
 # Build all providers into dist/
-node build.js
+npm run build
 
 # Build only specific providers
-node build.js baechusquad
-node build.js baechusquad test-external-audio
+node build.js dflix
+node build.js dflix baechu-squad
 
 # Build into a custom directory
 node build.js --out-dir build
@@ -108,226 +134,88 @@ node build.js --out-dir build
 # Minify output
 node build.js --minify
 
-# Transpile async/await in output files
+# Transpile async/await in single-file providers
 node build.js --transpile
 ```
 
----
+### Per-provider metadata
 
-## GitHub Pages publishing
-
-A workflow is included at [.github/workflows/build-and-publish.yml](.github/workflows/build-and-publish.yml) that:
-
-- installs dependencies
-- runs the provider build
-- publishes only the generated `dist` content to a target branch
-- defaults the target branch to `gh-pages`
-- allows overriding the branch with a repository variable named `PUBLISH_BRANCH`
-
-### Branch override
-
-Set a repository Actions variable named `PUBLISH_BRANCH` to change the publish target from the default `gh-pages` branch.
-
-This is intended to keep the main repository branch clean while the publish branch contains only the flat output needed for the plugin manifest and provider files.
+Each `src/<provider>/scraper.json` supplies that provider's manifest entry (`id`, `name`, `description`, `supportedTypes`, `formats`, `logo`, etc.). Missing fields fall back to `scraper-defaults.json` and the root `manifest.json`.
 
 ---
 
-## Development
+## Publishing
 
-There are two ways to create providers:
+1. Commit and push changes to `main`.
+2. The **Build and publish providers** workflow installs dependencies, runs `npm run build`, and force-pushes `dist/` to the `gh-pages` branch.
+3. GitHub Pages serves the `gh-pages` branch, so the manifest is always available at:
 
-### Option 1: Single-File Provider
+   ```text
+   https://nafisarkar.github.io/nuvio-plugins/manifest.json
+   ```
 
-For simple providers, you can create a single JavaScript file directly in the `providers/` directory.
+You can override the publish branch with a repository variable named `PUBLISH_BRANCH`.
 
-**Important:** The app's JavaScript engine (Hermes) has limitations with `async/await` in dynamic code.
-- **Recommended**: Use Promise chains (`.then()`).
-- **Alternative**: Use `async/await` and run the transpiler command (see below).
+---
 
-**Example (Promise Chains):**
+## Adding a New Provider
+
+1. Create `src/<provider-name>/` with an `index.js` exporting `getStreams(tmdbId, mediaType, season, episode)`, plus `extractor.js` and `scraper.json`.
+2. Use `import`/`export` and `async/await` freely in `src/` — `build.js` bundles everything and transpiles `async/await` to generator functions for Hermes.
+3. Run `node build.js <provider-name>` and test the generated file in `dist/providers/<provider-name>.js`.
+
 ```javascript
-// providers/myprovider.js
-
-function getStreams(tmdbId, mediaType, season, episode) {
-  console.log(`[MyProvider] Fetching ${mediaType} ${tmdbId}`);
-  
-  return fetch(`https://api.example.com/streams/${tmdbId}`)
-    .then(response => response.json())
-    .then(data => {
-      return data.streams.map(s => ({
-        name: "MyProvider",
-        title: s.title,
-        url: s.url,
-        quality: s.quality
-      }));
-    })
-    .catch(error => {
-      console.error('[MyProvider] Error:', error.message);
-      return [];
-    });
-}
-
-module.exports = { getStreams };
-```
-
-To register the provider, add it to `manifest.json`:
-```json
+// src/myprovider/scraper.json
 {
-  "id": "myprovider",
-  "name": "My Provider",
-  "filename": "providers/myprovider.js",
-  "supportedTypes": ["movie", "tv"],
-  "enabled": true
+    "id": "myprovider",
+    "name": "My Provider",
+    "description": "Short description shown in Nuvio.",
+    "version": "1.0.0",
+    "author": "your-name",
+    "supportedTypes": ["movie", "tv"],
+    "enabled": true,
+    "logo": "",
+    "contentLanguage": ["en"],
+    "formats": ["mkv", "mp4"],
+    "limited": false,
+    "disabledPlatforms": [],
+    "supportsExternalPlayer": true
 }
 ```
 
-### Option 2: Multi-File Provider (Recommended)
-
-For complex providers, use the `src/` directory. This allows you to split code into multiple files. The build script automatically handles bundling and `async/await` transpilation.
-
-1. **Create source folder:**
-   ```bash
-   mkdir -p src/myprovider
-   ```
-
-2. **Create entry point** (`src/myprovider/index.js`):
-   ```javascript
-   import { fetchPage } from './http.js';
-   import { extractStreams } from './extractor.js';
-
-   // async/await is fully supported here
-   async function getStreams(tmdbId, mediaType, season, episode) {
-     const page = await fetchPage(tmdbId, mediaType, season, episode);
-     return extractStreams(page);
-   }
-
-   module.exports = { getStreams };
-   ```
-
-3. **Build:**
-   ```bash
-   node build.js myprovider
-   ```
-
-This generates `providers/myprovider.js`.
-
----
-
-## Building
-
-### Build Source Providers
-Bundles files from `src/<provider>/` into `providers/<provider>.js`.
-
-```bash
-# Build specific provider
-node build.js provider-one
-
-# Build multiple
-node build.js provider-one provider-two
-
-# Build all source providers
-node build.js
-```
-
-### Transpile Single-File Providers
-If you wrote a single-file provider using `async/await`, you must transpile it for compatibility.
-
-```bash
-# Transpile specific file
-node build.js --transpile myprovider.js
-
-# Transpile all applicable files in providers/
-node build.js --transpile
-```
-
-### Watch Mode
-Automatically rebuilds when files change.
-```bash
-npm run build:watch
-```
-
----
-
-## Testing
-
-Create a test script to identify issues before loading into the app.
-
-```javascript
-// test-myprovider.js
-const { getStreams } = require('./providers/myprovider.js');
-
-async function test() {
-  console.log('Testing...');
-  const streams = await getStreams('872585', 'movie'); // Oppenheimer ID
-  console.log('Streams found:', streams.length);
-}
-
-test();
-```
-
-Run with Node.js:
-```bash
-node test-myprovider.js
-```
+See [`DOCUMENTATION.md`](DOCUMENTATION.md) for the full developer guide and the stream object format.
 
 ---
 
 ## Stream Object Format
 
-Providers must return an array of stream objects:
+Providers return an array of stream objects:
 
 ```javascript
 {
-  name: "Provider Name",           // Provider identifier
-  title: "1080p Stream",           // Stream description
-  url: "https://...",              // Direct stream URL (m3u8, mp4, mkv)
-  quality: "1080p",                // Quality label
-  size: "2.5 GB",                  // Optional file size
-  headers: {                       // Optional headers for playback
-    "Referer": "https://source.com",
-    "User-Agent": "Mozilla/5.0..."
-  }
+  name: "DFLIX",                     // Provider identifier
+  title: "1080p • MKV • X264",       // Display label
+  url: "https://dflix.live/api/stream/88757.mkv", // Playable URL (mkv, mp4, m3u8)
+  quality: "1080p",                  // 2160p, 1080p, 720p, 480p or Auto
+  headers: {                         // Optional playback headers
+    "User-Agent": "Mozilla/5.0...",
+    "Referer": "https://dflix.live/"
+  },
+  subtitles: [                       // Optional subtitle tracks
+    { "url": "https://...", "lang": "en", "label": "English" }
+  ]
 }
 ```
 
 ---
 
-## Available Modules
+## Troubleshooting
 
-Providers have access to these modules via `require()`:
-
-| Module | Usage |
-|--------|-------|
-| `cheerio-without-node-native` | HTML parsing |
-| `crypto-js` | Encryption/decryption |
-| `axios` | HTTP requests |
-
-Native `fetch` and `console` are also available globally.
-
----
-
-## Manifest Options
-
-The `manifest.json` file controls provider settings.
-
-```json
-{
-  "id": "unique-id",
-  "name": "Display Name",
-  "description": "Short description",
-  "version": "1.0.0",
-  "author": "Your Name",
-  "supportedTypes": ["movie", "tv"],
-  "filename": "providers/file.js",
-  "enabled": true,
-  "logo": "https://url/to/logo.png",
-  "contentLanguage": ["en", "hi"],
-  "formats": ["mkv", "mp4"],
-  "limited": false,
-  "disabledPlatforms": ["ios"],
-  "supportsExternalPlayer": true
-}
-```
+- **`SyntaxError: async functions are unsupported`** — the provider was not built/transpiled. Run `npm run build` (or `node build.js <provider>`).
+- **Plugin loads but returns no streams** — the title/episode may not be in DFLIX's library, or the TMDB ID is incorrect. Check the Plugin Tester logs.
+- **TMDB lookup fails / HTTP 401 or 429** — the public TMDB API key in `src/dflix/extractor.js` may be rate-limited. Replace `TMDB_API_KEY` with your own free [TMDB API key](https://www.themoviedb.org/settings/api) and rebuild.
+- **Manifest 404 after publishing** — make sure the workflow finished and GitHub Pages is enabled for the `gh-pages` branch: **Repository Settings** → **Pages** → **Source: Deploy from a branch** → `gh-pages` / `root`.
+- **Works in Node but not in the app** — test with the Nuvio **Plugin Tester** (debug build). The app runs on Hermes with React Native, not Node.js.
 
 ---
 
@@ -335,18 +223,13 @@ The `manifest.json` file controls provider settings.
 
 This project is licensed under the **GNU General Public License v3.0**.
 
----
-
 ## Disclaimer
 
 - **No content is hosted by this repository.**
-- Providers fetch publicly available content from third-party websites.
+- Providers fetch publicly available streams from third-party websites.
 - Users are responsible for compliance with local laws.
 - For DMCA concerns, contact the actual content hosts.
 
-
---- 
-
 ## Acknowledgements
 
-Thanks to the original https://github.com/yoruix/nuvio-providers repo for the inspiration for this.
+Thanks to the original [nuvio-providers](https://github.com/yoruix/nuvio-providers) repo for the inspiration.
